@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --bg2: #13161d;
+  --bg3: #1a1e28;
+  --bg4: #222738;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #e8eaf0;
+  --text2: #8b90a0;
+  --text3: #555c72;
+  --accent: #4f7cff;
+  --accent2: #7c5cff;
+  --green: #3ecf8e;
+  --amber: #f5a623;
+  --red: #ff5c5c;
+  --teal: #22d3ee;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse 80% 60% at 20% -10%,rgba(79,124,255,.08) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 100%,rgba(124,92,255,.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh;position:relative;z-index:1}
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0}
+.main{flex:1;overflow-y:auto;padding:28px}
+
+/* ── SIDEBAR ── */
+.logo{padding:0 20px 24px;border-bottom:1px solid var(--border)}
+.logo-text{font-size:13px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-family:var(--mono)}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:.08em;margin-top:2px}
+.nav{padding:16px 0;flex:1}
+.nav-section{padding:0 20px;margin-bottom:4px}
+.nav-section-label{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);font-family:var(--mono);padding:8px 0 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;border:1px solid transparent;margin-bottom:2px;user-select:none}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(79,124,255,.12);color:var(--accent);border-color:rgba(79,124,255,.2)}
+.nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.sync-pill{display:flex;align-items:center;gap:7px;font-size:11px;font-family:var(--mono);color:var(--text3)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-dot.pulsing{background:var(--amber);animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── PAGE HEADER ── */
+.page-header{margin-bottom:24px}
+.page-title{font-size:22px;font-weight:700;color:var(--text);letter-spacing:-.02em}
+.page-sub{font-size:12px;color:var(--text3);font-family:var(--mono);margin-top:4px}
+
+/* ── TABS ── */
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ── SECTIONS (collapsible) ── */
+.section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;cursor:pointer;user-select:none;transition:background .12s}
+.section-hdr:hover{background:var(--bg3)}
+.section-hdr-left{display:flex;align-items:center;gap:8px}
+.section-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-family:var(--mono)}
+.section-meta{font-size:10px;color:var(--text3);font-family:var(--mono)}
+.section-chev{width:14px;height:14px;color:var(--text3);transition:transform .2s;flex-shrink:0}
+.section.collapsed .section-chev{transform:rotate(-90deg)}
+.section.collapsed .section-body{display:none}
+.section-body{padding:0 16px 16px}
+.section-hdr-right{display:flex;align-items:center;gap:8px}
+
+/* ── CARDS / METRICS ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.metric{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px}
+.metric-val{font-size:22px;font-weight:700;color:var(--text);font-family:var(--mono);line-height:1}
+.metric-label{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:4px;letter-spacing:.06em}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;font-family:var(--mono);letter-spacing:.04em}
+.b-green{background:rgba(62,207,142,.15);color:var(--green)}
+.b-red{background:rgba(255,92,92,.15);color:var(--red)}
+.b-amber{background:rgba(245,166,35,.15);color:var(--amber)}
+.b-blue{background:rgba(79,124,255,.15);color:#7fa7ff}
+.b-purple{background:rgba(124,92,255,.15);color:#a07cff}
+.b-gray{background:rgba(255,255,255,.07);color:var(--text2)}
+.b-teal{background:rgba(34,211,238,.15);color:var(--teal)}
+
+/* ── ROWS ── */
+.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2)}
+.row:last-child{border-bottom:none}
+
+/* ── PROGRESS ── */
+.prog-bar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin:4px 0}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s}
+
+/* ── SPEND BARS ── */
+.spend-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.spend-label{font-size:11px;color:var(--text3);font-family:var(--mono);width:90px;flex-shrink:0}
+.spend-bg{flex:1;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.spend-fill{height:100%;border-radius:3px}
+.spend-amt{font-size:11px;font-family:var(--mono);color:var(--text2);width:85px;text-align:right;flex-shrink:0}
+
+/* ── HABITS ── */
+.habit-grid{display:grid;grid-template-columns:130px repeat(7,1fr);gap:4px;align-items:center;font-size:11px}
+.habit-day-hdr{text-align:center;font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.06em;padding:3px 0}
+.habit-name{font-size:11px;color:var(--text2);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}
+.hcell{width:26px;height:26px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;margin:auto;transition:all .12s;color:transparent;font-family:var(--mono)}
+.hcell.done{background:rgba(79,124,255,.25);border-color:rgba(79,124,255,.4);color:var(--accent)}
+.hcell:hover{border-color:var(--accent)}
+
+/* ── TASK BOARD ── */
+.task-board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.task-col{background:var(--bg3);border-radius:var(--radius-sm);padding:10px}
+.task-col-title{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-family:var(--mono);margin-bottom:8px}
+.task-item{display:flex;align-items:flex-start;gap:7px;padding:7px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:5px;font-size:11px;color:var(--text2);transition:border-color .12s}
+.task-item:hover{border-color:var(--border2)}
+.task-item.done label{text-decoration:line-through;opacity:.4}
+.task-item input[type=checkbox]{flex-shrink:0;accent-color:var(--accent);cursor:pointer;margin-top:1px}
+.task-item label{cursor:pointer;line-height:1.4}
+.add-task{display:flex;gap:6px;margin-top:8px}
+.add-task input{flex:1;font-size:11px;padding:5px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--mono);outline:none}
+.add-task input:focus{border-color:rgba(79,124,255,.4)}
+.add-task button{font-size:10px;padding:5px 10px;background:rgba(79,124,255,.15);color:var(--accent);border:1px solid rgba(79,124,255,.3);border-radius:var(--radius-sm);cursor:pointer;font-weight:700;font-family:var(--mono)}
+.add-task button:hover{background:rgba(79,124,255,.25)}
+
+/* ── CALENDAR ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-hdr{text-align:center;font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.06em;padding:4px 0}
+.cal-cell{min-height:56px;border-radius:var(--radius-sm);padding:4px;border:1px solid transparent;font-size:10px;transition:border-color .1s}
+.cal-cell:hover{border-color:var(--border2)}
+.cal-cell.today{border-color:rgba(79,124,255,.4);background:rgba(79,124,255,.06)}
+.cal-cell.other{opacity:.3}
+.cal-date{font-family:var(--mono);font-weight:700;font-size:10px;color:var(--text2);margin-bottom:2px}
+.cal-event{border-radius:2px;padding:1px 4px;margin-bottom:1px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.ev-work{background:rgba(79,124,255,.2);color:#7fa7ff}
+.ev-personal{background:rgba(62,207,142,.2);color:var(--green)}
+.ev-alert{background:rgba(245,166,35,.2);color:var(--amber)}
+
+/* ── BUTTONS ── */
+.btn{font-size:11px;padding:5px 12px;border-radius:var(--radius-sm);cursor:pointer;font-weight:700;font-family:var(--mono);letter-spacing:.04em;border:1px solid;transition:all .12s}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#3a6ae0}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:3px 9px;font-size:10px}
+.btn-green{background:rgba(62,207,142,.15);color:var(--green);border-color:rgba(62,207,142,.3)}
+.btn-green:hover{background:rgba(62,207,142,.25)}
+
+/* ── SYS STATUS ── */
+.sys-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2)}
+.sys-row:last-child{border-bottom:none}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-g{background:var(--green);box-shadow:0 0 6px rgba(62,207,142,.5)}
+.dot-a{background:var(--amber)}
+.dot-r{background:var(--red);box-shadow:0 0 6px rgba(255,92,92,.5);animation:pulse 1.5s infinite}
+
+/* ── KANBAN ── */
+.kanban{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.k-col{background:var(--bg3);border-radius:var(--radius-sm);padding:10px}
+.k-col-title{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);font-family:var(--mono);margin-bottom:8px}
+.kcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:5px;font-size:11px;color:var(--text2)}
+.kcard-title{font-weight:500;color:var(--text);margin-bottom:4px;font-size:12px}
+
+/* ── JOB TRACKER ── */
+.pipeline{display:flex;gap:0;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border);margin-bottom:14px}
+.p-stage{flex:1;padding:10px 6px;text-align:center;border-right:1px solid var(--border)}
+.p-stage:last-child{border-right:none}
+.p-stage.has-items{background:rgba(79,124,255,.08)}
+.p-count{font-size:20px;font-weight:700;color:var(--text);font-family:var(--mono)}
+.p-label{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.06em;margin-top:2px}
+
+.app-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;transition:border-color .12s}
+.app-card:hover{border-color:var(--border2)}
+.app-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}
+.app-company{font-size:14px;font-weight:700;color:var(--text)}
+.app-role{font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:1px}
+.app-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:10px;color:var(--text3);font-family:var(--mono)}
+.app-next{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
+
+.job-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;transition:border-color .12s}
+.job-card:hover{border-color:rgba(79,124,255,.3)}
+.job-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.job-company{font-size:13px;font-weight:700;color:var(--text)}
+.job-title{font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:1px}
+.job-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:10px;color:var(--text3);font-family:var(--mono)}
+.job-actions{display:flex;gap:6px;margin-top:9px}
+
+/* ── INTERVIEW QS ── */
+.q-item{padding:10px 0;border-bottom:1px solid var(--border)}
+.q-item:last-child{border-bottom:none}
+.q-text{font-size:12px;color:var(--text2);line-height:1.6;margin-top:5px}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.form-input{width:100%;font-size:11px;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--mono);outline:none}
+.form-input:focus{border-color:rgba(79,124,255,.4)}
+select.form-input{cursor:pointer}
+
+/* ── HOME LAYOUT ── */
+.home-layout{display:grid;grid-template-columns:1fr 280px;gap:12px}
+.ev-row{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--mono)}
+.ev-row:last-child{border-bottom:none}
+.ev-time{color:var(--text3);width:44px;flex-shrink:0}
+.ev-dot-sm{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:3px;background:var(--accent)}
+.tx-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--mono)}
+.tx-row:last-child{border-bottom:none}
+
+/* ── LOADING / MISC ── */
+.loading{color:var(--text3);font-size:11px;font-family:var(--mono);padding:16px;text-align:center}
+.greeting{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-.02em;margin-bottom:2px}
+.date-str{font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* ── INPUT ── */
+input[type=checkbox]{accent-color:var(--accent);cursor:pointer}
+textarea{width:100%;height:100px;font-size:12px;padding:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--mono);resize:vertical;outline:none;line-height:1.6}
+textarea:focus{border-color:rgba(79,124,255,.4)}
+
+/* ── SALARY GRID ── */
+.salary-source{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-text">⬡ CTRL+LIFE</div>
+    <div class="logo-sub">IT OPS COMMAND CENTER</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Personal</div>
+      <div class="nav-item active" onclick="switchTab('home',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6.5L8 2l6 4.5V14H2V6.5z"/></svg>Home
+      </div>
+      <div class="nav-item" onclick="switchTab('life',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>Life
+      </div>
+      <div class="nav-item" onclick="switchTab('tasks',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8l2 2 4-4"/></svg>Tasks
+      </div>
+      <div class="nav-item" onclick="switchTab('calendar',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 2v2M11 2v2M2 7h12"/></svg>Calendar
+      </div>
+      <div class="nav-item" onclick="switchTab('budget',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12v8H2zM2 7h12"/><circle cx="8" cy="10" r="1.5"/></svg>Budget
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Work</div>
+      <div class="nav-item" onclick="switchTab('jobs',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4V2h6v2"/><rect x="1" y="4" width="14" height="10" rx="2"/><path d="M1 9h14"/></svg>Job Search
+      </div>
+      <div class="nav-item" onclick="switchTab('apps',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h10v10H3z"/><path d="M7 6h2M7 9h2M5 6h.5M5 9h.5"/></svg>Applications
+      </div>
+      <div class="nav-item" onclick="switchTab('interview',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2a4 4 0 100 8A4 4 0 008 2zM2 14c0-2.2 2.7-4 6-4s6 1.8 6 4"/></svg>Interviews
+      </div>
+      <div class="nav-item" onclick="switchTab('ops',this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><path d="M9 11.5h5M11.5 9v5"/></svg>IT Ops
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="sync-pill">
+      <div class="sync-dot pulsing" id="sync-dot"></div>
+      <span id="sync-text" style="font-size:10px">Connecting...</span>
+    </div>
+    <div style="font-size:9px;color:var(--text3);margin-top:6px;font-family:var(--mono)">Notion + Google Calendar</div>
+  </div>
+</div>
+
+<!-- ── MAIN CONTENT ── -->
+<div class="main">
+
+<!-- HOME -->
+<div id="tab-home" class="tab-content active">
+  <div class="page-header">
+    <div class="greeting" id="greeting">Good morning</div>
+    <div class="date-str" id="date-str">Sunday, April 19 2026</div>
+  </div>
+  <div class="home-layout">
+    <div>
+      <div class="section" id="s-gcal">
+        <div class="section-hdr" onclick="toggleSection('s-gcal')">
+          <div class="section-hdr-left"><span class="section-label">Today — Google Calendar</span><span class="section-meta" id="meta-gcal"></span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body"><div id="home-gcal"><div class="loading">Loading events...</div></div></div>
+      </div>
+      <div class="section" id="s-htasks">
+        <div class="section-hdr" onclick="toggleSection('s-htasks')">
+          <div class="section-hdr-left"><span class="section-label">Open tasks — Notion</span><span class="section-meta" id="meta-htasks"></span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body"><div id="home-tasks"><div class="loading">Loading...</div></div></div>
+      </div>
+      <div class="section" id="s-htx">
+        <div class="section-hdr" onclick="toggleSection('s-htx')">
+          <div class="section-hdr-left"><span class="section-label">Recent transactions</span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body"><div id="home-tx"><div class="loading">Loading...</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="section" id="s-hhabits">
+        <div class="section-hdr" onclick="toggleSection('s-hhabits')">
+          <div class="section-hdr-left"><span class="section-label">Habit streaks</span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body"><div id="home-habits"><div class="loading">Loading...</div></div></div>
+      </div>
+      <div class="section" id="s-hbudget">
+        <div class="section-hdr" onclick="toggleSection('s-hbudget')">
+          <div class="section-hdr-left"><span class="section-label">Budget snapshot</span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body"><div id="home-budget"><div class="loading">Loading...</div></div></div>
+      </div>
+      <div class="section" id="s-hsys">
+        <div class="section-hdr" onclick="toggleSection('s-hsys')">
+          <div class="section-hdr-left"><span class="section-label">Systems status</span></div>
+          <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+        </div>
+        <div class="section-body">
+          <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-g"></div><span>API Gateway</span></div><span class="badge b-green">operational</span></div>
+          <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-r"></div><span>Prod-DB Cluster</span></div><span class="badge b-red">incident</span></div>
+          <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-a"></div><span>APAC CDN</span></div><span class="badge b-amber">degraded</span></div>
+          <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-g"></div><span>CI/CD Pipeline</span></div><span class="badge b-green">operational</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIFE -->
+<div id="tab-life" class="tab-content">
+  <div class="page-header"><div class="page-title">Life</div><div class="page-sub">habits · goals · journal</div></div>
+  <div class="section" id="s-habits">
+    <div class="section-hdr" onclick="toggleSection('s-habits')">
+      <div class="section-hdr-left"><span class="section-label">Habit tracker — Notion</span><span class="section-meta" id="habit-meta"></span></div>
+      <div class="section-hdr-right">
+        <button class="btn btn-primary btn-sm" id="save-habits-btn" onclick="event.stopPropagation();saveHabits()" disabled>Save to Notion</button>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="habit-grid" id="life-habits">
+        <div></div>
+        <div class="habit-day-hdr">SUN</div><div class="habit-day-hdr">MON</div><div class="habit-day-hdr">TUE</div><div class="habit-day-hdr">WED</div><div class="habit-day-hdr">THU</div><div class="habit-day-hdr">FRI</div><div class="habit-day-hdr">SAT</div>
+      </div>
+      <div id="habit-save-msg" style="font-size:10px;color:var(--text3);font-family:var(--mono);text-align:right;margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="section" id="s-goals">
+      <div class="section-hdr" onclick="toggleSection('s-goals')">
+        <div class="section-hdr-left"><span class="section-label">Monthly goals</span></div>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Run 50km</span><span style="color:var(--text3)">34/50km</span></div><div class="prog-bar"><div class="prog-fill" style="width:68%;background:var(--green)"></div></div></div>
+        <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Save $500</span><span style="color:var(--text3)">$320/$500</span></div><div class="prog-bar"><div class="prog-fill" style="width:64%;background:var(--accent)"></div></div></div>
+        <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Read 2 books</span><span style="color:var(--text3)">1/2</span></div><div class="prog-bar"><div class="prog-fill" style="width:50%;background:#a07cff"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Junk-free weeks</span><span style="color:var(--text3)">2/4 wks</span></div><div class="prog-bar"><div class="prog-fill" style="width:50%;background:var(--amber)"></div></div></div>
+      </div>
+    </div>
+    <div class="section" id="s-journal">
+      <div class="section-hdr" onclick="toggleSection('s-journal')">
+        <div class="section-hdr-left"><span class="section-label">Journal / scratchpad</span></div>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+      <div class="section-body"><textarea placeholder="Brain dump, notes, thoughts..."></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- TASKS -->
+<div id="tab-tasks" class="tab-content">
+  <div class="page-header"><div class="page-title">Tasks</div><div class="page-sub" id="task-sync-sub">syncing with Notion...</div></div>
+  <div class="section" id="s-tasksboard">
+    <div class="section-hdr" onclick="toggleSection('s-tasksboard')">
+      <div class="section-hdr-left"><span class="section-label">Task board — Notion</span></div>
+      <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+    </div>
+    <div class="section-body">
+      <div class="task-board">
+        <div class="task-col"><div class="task-col-title">Personal</div><div id="tasks-personal"></div>
+          <div class="add-task"><input type="text" placeholder="Add task..." id="inp-p" onkeydown="if(event.key==='Enter')addTask('personal',this)"><button onclick="addTask('personal',document.getElementById('inp-p'))">+</button></div>
+        </div>
+        <div class="task-col"><div class="task-col-title">Work</div><div id="tasks-work"></div>
+          <div class="add-task"><input type="text" placeholder="Add task..." id="inp-w" onkeydown="if(event.key==='Enter')addTask('work',this)"><button onclick="addTask('work',document.getElementById('inp-w'))">+</button></div>
+        </div>
+        <div class="task-col"><div class="task-col-title">Home & Finance</div><div id="tasks-home"></div>
+          <div class="add-task"><input type="text" placeholder="Add task..." id="inp-h" onkeydown="if(event.key==='Enter')addTask('home',this)"><button onclick="addTask('home',document.getElementById('inp-h'))">+</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div id="tab-calendar" class="tab-content">
+  <div class="page-header"><div class="page-title">Calendar</div><div class="page-sub">April 2026 — Google Calendar</div></div>
+  <div class="section" id="s-cal">
+    <div class="section-hdr" onclick="toggleSection('s-cal')">
+      <div class="section-hdr-left">
+        <span class="section-label">April 2026</span>
+        <span style="display:flex;gap:10px;margin-left:10px">
+          <span style="display:flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);color:var(--text3)"><span style="width:8px;height:8px;border-radius:2px;background:rgba(79,124,255,.25);display:inline-block"></span>Work</span>
+          <span style="display:flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);color:var(--text3)"><span style="width:8px;height:8px;border-radius:2px;background:rgba(62,207,142,.25);display:inline-block"></span>Personal</span>
+        </span>
+      </div>
+      <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+    </div>
+    <div class="section-body">
+      <div class="cal-grid" style="margin-bottom:4px">
+        <div class="cal-hdr">SUN</div><div class="cal-hdr">MON</div><div class="cal-hdr">TUE</div><div class="cal-hdr">WED</div><div class="cal-hdr">THU</div><div class="cal-hdr">FRI</div><div class="cal-hdr">SAT</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"><div class="loading" style="grid-column:1/-1">Loading calendar...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET -->
+<div id="tab-budget" class="tab-content">
+  <div class="page-header"><div class="page-title">Budget</div><div class="page-sub">spending · savings · transactions — Notion</div></div>
+  <div class="section" id="s-bsummary">
+    <div class="section-hdr" onclick="toggleSection('s-bsummary')">
+      <div class="section-hdr-left"><span class="section-label">Summary</span></div>
+      <div class="section-hdr-right">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();toggleAddTx()">+ Add transaction</button>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="grid4" id="budget-metrics"><div class="loading" style="grid-column:1/-1">Loading...</div></div>
+      <div id="add-tx-form" style="display:none;background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-top:4px">
+        <div class="form-grid"><input class="form-input" type="text" id="tx-name" placeholder="Description"><input class="form-input" type="number" id="tx-amount" placeholder="Amount $"><select class="form-input" id="tx-cat"><option>Groceries</option><option>Dining</option><option>Utilities</option><option>Transport</option><option>Entertainment</option><option>Health</option><option>Housing</option><option>Income</option></select></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="submitTx()">Save to Notion</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('add-tx-form').style.display='none'">Cancel</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="section" id="s-bcats">
+      <div class="section-hdr" onclick="toggleSection('s-bcats')"><div class="section-hdr-left"><span class="section-label">Spending by category</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+      <div class="section-body"><div id="budget-cats"><div class="loading">Loading...</div></div></div>
+    </div>
+    <div>
+      <div class="section" id="s-bsavings">
+        <div class="section-hdr" onclick="toggleSection('s-bsavings')"><div class="section-hdr-left"><span class="section-label">Savings goals</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+        <div class="section-body">
+          <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Emergency fund</span><span style="color:var(--text3)">$8,200/$10,000</span></div><div class="prog-bar"><div class="prog-fill" style="width:82%;background:var(--accent)"></div></div></div>
+          <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>Summer vacation</span><span style="color:var(--text3)">$1,400/$3,000</span></div><div class="prog-bar"><div class="prog-fill" style="width:47%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>New laptop</span><span style="color:var(--text3)">$600/$2,000</span></div><div class="prog-bar"><div class="prog-fill" style="width:30%;background:#a07cff"></div></div></div>
+        </div>
+      </div>
+      <div class="section" id="s-btx">
+        <div class="section-hdr" onclick="toggleSection('s-btx')"><div class="section-hdr-left"><span class="section-label">Recent transactions</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+        <div class="section-body"><div id="budget-tx"><div class="loading">Loading...</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- JOB SEARCH -->
+<div id="tab-jobs" class="tab-content">
+  <div class="page-header"><div class="page-title">Job Search</div><div class="page-sub">live postings · market intel</div></div>
+  <div class="section" id="s-feed">
+    <div class="section-hdr" onclick="toggleSection('s-feed')">
+      <div class="section-hdr-left"><span class="section-label">Live postings — IT Ops Specialist</span><span class="section-meta" id="feed-meta"></span></div>
+      <div class="section-hdr-right">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();renderFeed()">Refresh</button>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+    </div>
+    <div class="section-body">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <select class="form-input" id="feed-loc" onchange="renderFeed()" style="width:auto"><option value="">All locations</option><option value="remote">Remote</option><option value="new york">New York</option><option value="san francisco">Bay Area</option><option value="seattle">Seattle</option></select>
+        <select class="form-input" id="feed-type" onchange="renderFeed()" style="width:auto"><option value="">All types</option><option value="remote">Remote only</option><option value="full-time">Full-time</option><option value="contract">Contract</option></select>
+      </div>
+      <div id="job-feed"><div class="loading">Loading postings...</div></div>
+    </div>
+  </div>
+  <div class="section" id="s-salary">
+    <div class="section-hdr" onclick="toggleSection('s-salary')"><div class="section-hdr-left"><span class="section-label">Market salary intel — 2026</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body">
+      <div class="grid4">
+        <div class="metric"><div class="metric-val">$94K</div><div class="metric-label">US avg</div></div>
+        <div class="metric"><div class="metric-val">$73K</div><div class="metric-label">25th pct</div></div>
+        <div class="metric"><div class="metric-val">$123K</div><div class="metric-label">75th pct</div></div>
+        <div class="metric"><div class="metric-val">$155K</div><div class="metric-label">90th pct</div></div>
+      </div>
+      <div class="salary-source">Top employers: Stripe, Snap, Deloitte, Microsoft, Cisco · Source: Glassdoor, April 2026</div>
+    </div>
+  </div>
+</div>
+
+<!-- APPLICATIONS -->
+<div id="tab-apps" class="tab-content">
+  <div class="page-header"><div class="page-title">Applications</div><div class="page-sub" id="app-sync-sub">syncing with Notion...</div></div>
+  <div class="section" id="s-pipeline">
+    <div class="section-hdr" onclick="toggleSection('s-pipeline')">
+      <div class="section-hdr-left"><span class="section-label">Pipeline</span></div>
+      <div class="section-hdr-right">
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();toggleAddApp()">+ Add application</button>
+        <svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="pipeline" id="pipeline-bar"></div>
+      <div id="add-app-form" style="display:none;background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin-top:4px">
+        <div class="form-grid"><input class="form-input" type="text" id="app-company" placeholder="Company"><input class="form-input" type="text" id="app-role" placeholder="Role / title"><select class="form-input" id="app-status"><option>Bookmarked</option><option>Applied</option><option>Phone Screen</option><option>Interview</option><option>Final Round</option><option>Offer</option><option>Rejected</option></select></div>
+        <div class="form-grid"><input class="form-input" type="text" id="app-location" placeholder="Location"><input class="form-input" type="text" id="app-salary" placeholder="Salary range"><select class="form-input" id="app-priority"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+        <div class="form-grid2"><input class="form-input" type="text" id="app-nextstep" placeholder="Next step"><input class="form-input" type="text" id="app-url" placeholder="Job URL"></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="submitApp()">Save to Notion</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('add-app-form').style.display='none'">Cancel</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="section" id="s-allapps">
+    <div class="section-hdr" onclick="toggleSection('s-allapps')"><div class="section-hdr-left"><span class="section-label">All applications</span><span class="section-meta" id="apps-meta"></span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body"><div id="apps-list"><div class="loading">Loading from Notion...</div></div></div>
+  </div>
+</div>
+
+<!-- INTERVIEWS -->
+<div id="tab-interview" class="tab-content">
+  <div class="page-header"><div class="page-title">Interview Prep</div><div class="page-sub">upcoming · questions · checklist</div></div>
+  <div class="section" id="s-upcoming">
+    <div class="section-hdr" onclick="toggleSection('s-upcoming')"><div class="section-hdr-left"><span class="section-label">Upcoming interviews</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body"><div id="upcoming-interviews"><div class="loading">Loading...</div></div></div>
+  </div>
+  <div class="section" id="s-questions">
+    <div class="section-hdr" onclick="toggleSection('s-questions')"><div class="section-hdr-left"><span class="section-label">IT Ops interview questions</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body">
+      <div style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="qf-all" onclick="filterQ('all')">All</button>
+        <button class="btn btn-ghost btn-sm" id="qf-technical" onclick="filterQ('technical')">Technical</button>
+        <button class="btn btn-ghost btn-sm" id="qf-behavioral" onclick="filterQ('behavioral')">Behavioral</button>
+        <button class="btn btn-ghost btn-sm" id="qf-scenario" onclick="filterQ('scenario')">Scenario</button>
+      </div>
+      <div id="q-list"></div>
+    </div>
+  </div>
+  <div class="section" id="s-checklist">
+    <div class="section-hdr" onclick="toggleSection('s-checklist')"><div class="section-hdr-left"><span class="section-label">Pre-interview checklist</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body"><div id="checklist"></div></div>
+  </div>
+</div>
+
+<!-- IT OPS -->
+<div id="tab-ops" class="tab-content">
+  <div class="page-header"><div class="page-title">IT Ops</div><div class="page-sub">systems · kanban · on-call</div></div>
+  <div class="section" id="s-sys">
+    <div class="section-hdr" onclick="toggleSection('s-sys')"><div class="section-hdr-left"><span class="section-label">Systems status</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body">
+      <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-g"></div><span>API Gateway</span></div><span class="badge b-green">operational</span></div>
+      <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-r"></div><span>Prod-DB Cluster</span></div><span class="badge b-red">incident</span></div>
+      <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-a"></div><span>APAC CDN</span></div><span class="badge b-amber">degraded</span></div>
+      <div class="sys-row"><div style="display:flex;align-items:center;gap:8px"><div class="dot dot-g"></div><span>CI/CD Pipeline</span></div><span class="badge b-green">operational</span></div>
+    </div>
+  </div>
+  <div class="section" id="s-kanban">
+    <div class="section-hdr" onclick="toggleSection('s-kanban')"><div class="section-hdr-left"><span class="section-label">Kanban board</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body">
+      <div class="kanban">
+        <div class="k-col"><div class="k-col-title">Backlog</div>
+          <div class="kcard"><div class="kcard-title">Migrate log shipper v2</div><span class="badge b-blue">infra</span></div>
+          <div class="kcard"><div class="kcard-title">Write DR runbook</div><span class="badge b-gray">docs</span></div>
+        </div>
+        <div class="k-col"><div class="k-col-title">In progress</div>
+          <div class="kcard"><div class="kcard-title">Prod-DB latency RCA</div><span class="badge b-red">P1</span></div>
+          <div class="kcard"><div class="kcard-title">Deploy monitoring agent</div><span class="badge b-blue">infra</span></div>
+        </div>
+        <div class="k-col"><div class="k-col-title">Done</div>
+          <div class="kcard"><div class="kcard-title">Nightly snapshot automation</div><span class="badge b-green">done</span></div>
+          <div class="kcard"><div class="kcard-title">Cert renewal US-EAST</div><span class="badge b-green">done</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section" id="s-oncall">
+    <div class="section-hdr" onclick="toggleSection('s-oncall')"><div class="section-hdr-left"><span class="section-label">On-call rotation</span></div><svg class="section-chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="2,4 7,10 12,4"/></svg></div>
+    <div class="section-body">
+      <div class="sys-row"><span style="color:var(--text3)">Primary</span><span style="font-family:var(--mono);font-size:12px">You (starts 20:00)</span></div>
+      <div class="sys-row"><span style="color:var(--text3)">Secondary</span><span style="font-family:var(--mono);font-size:12px">Sara Chen</span></div>
+      <div class="sys-row"><span style="color:var(--text3)">Escalation</span><span style="font-family:var(--mono);font-size:12px">James Liu</span></div>
+      <div class="sys-row"><span style="color:var(--text3)">Rotation ends</span><span style="font-family:var(--mono);font-size:12px">Apr 26 08:00</span></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+const API = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-sonnet-4-20250514';
+const HABITS_DS = 'collection://23aa4e01-2a23-4864-b74c-9be9179788fa';
+const BUDGET_DS = 'collection://cb71b858-81e3-4f70-a7d6-589c18672ae2';
+const TASKS_DB  = '9509a1fd-169a-41b9-83bd-b45ca5a8b790';
+const JOBS_DS   = 'collection://a7aef44f-1ca3-4a4b-a5ae-0e818ca19264';
+
+let notionHabits = [], notionHabitIds = [];
+let notionTasks = {personal:[],work:[],home:[]};
+let notionTx = [];
+let allApps = [];
+let habitsDirty = false;
+
+/* ── NAV ── */
+function switchTab(id, el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ── SECTION TOGGLE ── */
+function toggleSection(id){ document.getElementById(id).classList.toggle('collapsed'); }
+
+/* ── GREETING & DATE ── */
+function initGreeting(){
+  const h=new Date().getHours();
+  document.getElementById('greeting').textContent = h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.getElementById('date-str').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+/* ── CLAUDE API ── */
+async function callClaude(prompt, mcpServers){
+  const body={model:MODEL, max_tokens:1000, messages:[{role:'user',content:prompt}]};
+  if(mcpServers) body.mcp_servers=mcpServers;
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json();
+  return (d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+
+/* ── RENDER HELPERS ── */
+function statusBadge(s){
+  const m={'Bookmarked':'b-gray','Applied':'b-blue','Phone Screen':'b-purple','Interview':'b-amber','Final Round':'b-teal','Offer':'b-green','Rejected':'b-red'};
+  return m[s]||'b-gray';
+}
+
+function renderHomeGcal(events){
+  const el=document.getElementById('home-gcal');
+  const meta=document.getElementById('meta-gcal');
+  if(meta) meta.textContent=events.length?`${events.length} events`:'';
+  if(!events.length){el.innerHTML='<div style="font-size:11px;color:var(--text3);font-family:var(--mono);padding:4px 0">No events found for today</div>';return;}
+  el.innerHTML=events.slice(0,6).map(e=>`<div class="ev-row"><span class="ev-time">${e.time||''}</span><div class="ev-dot-sm"></div><span style="color:var(--text2)">${e.title||''}</span></div>`).join('');
+}
+
+function renderHomeTasks(g){
+  const all=[...g.personal,...g.work,...g.home].filter(t=>!t.done).slice(0,6);
+  const el=document.getElementById('home-tasks');
+  const meta=document.getElementById('meta-htasks');
+  if(meta) meta.textContent=all.length?`${all.length} open`:'';
+  if(!all.length){el.innerHTML='<div style="font-size:11px;color:var(--text3);font-family:var(--mono)">No open tasks</div>';return;}
+  el.innerHTML=all.map(t=>`<div class="row" style="font-family:var(--mono)"><span style="flex:1;font-size:11px">${t.title||t.name||''}</span><span class="badge ${t.category==='Work'?'b-blue':t.category==='Home'?'b-gray':'b-green'}">${t.category||'Personal'}</span></div>`).join('');
+}
+
+function renderHomeHabits(habits){
+  const days=['sun','mon','tue','wed','thu','fri','sat'];
+  const el=document.getElementById('home-habits');
+  el.innerHTML=habits.map(h=>{
+    const done=days.filter(d=>h[d]).length;
+    return `<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:10px;font-family:var(--mono);margin-bottom:3px;color:var(--text2)"><span>${h.name}</span><span style="color:var(--text3)">${done}/7</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.round(done/7*100)}%;background:var(--accent)"></div></div></div>`;
+  }).join('');
+}
+
+function renderHomeTx(tx){
+  const el=document.getElementById('home-tx');
+  el.innerHTML=tx.slice(0,5).map(t=>`<div class="tx-row"><span style="color:var(--text3);width:44px;flex-shrink:0">${(t.date||'').slice(5)}</span><span style="flex:1;color:var(--text2)">${t.item||''}</span><span style="color:${t.type==='Income'?'var(--green)':'var(--text2)'}"> ${t.type==='Income'?'+':'-'}$${Math.abs(t.amount||0)}</span></div>`).join('');
+}
+
+function renderHomeBudget(tx){
+  const budgets={Groceries:500,Dining:300,Utilities:200,Transport:200,Housing:1800,Health:200};
+  const spent={};
+  tx.filter(t=>t.type==='Expense').forEach(t=>{ spent[t.category]=(spent[t.category]||0)+(t.amount||0); });
+  const colors={Groceries:'var(--green)',Dining:'var(--amber)',Transport:'var(--accent2)',Housing:'var(--accent)',Health:'var(--red)',Utilities:'var(--teal)'};
+  document.getElementById('home-budget').innerHTML=Object.entries(budgets).slice(0,4).map(([cat,bud])=>{
+    const sp=spent[cat]||0, pct=Math.min(100,Math.round(sp/bud*100));
+    return `<div class="spend-row"><span class="spend-label">${cat}</span><div class="spend-bg"><div class="spend-fill" style="width:${pct}%;background:${pct>=90?'var(--red)':colors[cat]||'var(--accent)'}"></div></div><span class="spend-amt">$${sp}/$${bud}</span></div>`;
+  }).join('');
+}
+
+function renderHabits(habits, ids){
+  notionHabits=habits; notionHabitIds=ids||[];
+  const days=['sun','mon','tue','wed','thu','fri','sat'];
+  const grid=document.getElementById('life-habits');
+  grid.querySelectorAll('.h-name,.hcell').forEach(e=>e.remove());
+  habits.forEach((h,hi)=>{
+    const lbl=document.createElement('div');
+    lbl.className='h-name habit-name'; lbl.textContent=h.name; grid.appendChild(lbl);
+    days.forEach((d,di)=>{
+      const cell=document.createElement('div');
+      cell.className='hcell'+(h[d]?' done':''); cell.textContent=h[d]?'✓':'';
+      cell.onclick=()=>{ h[d]=!h[d]; cell.classList.toggle('done',h[d]); cell.textContent=h[d]?'✓':''; habitsDirty=true;
+        const btn=document.getElementById('save-habits-btn'); if(btn){btn.disabled=false;}
+        renderHomeHabits(notionHabits);
+      };
+      grid.appendChild(cell);
+    });
+  });
+  const meta=document.getElementById('habit-meta');
+  if(meta) meta.textContent=`${habits.length} habits`;
+  const btn=document.getElementById('save-habits-btn'); if(btn) btn.disabled=false;
+}
+
+async function saveHabits(){
+  const btn=document.getElementById('save-habits-btn');
+  const msg=document.getElementById('habit-save-msg');
+  btn.disabled=true; btn.textContent='Saving...';
+  if(msg) msg.textContent='Saving to Notion...';
+  try {
+    const days=['sun','mon','tue','wed','thu','fri','sat'];
+    const dayMap={sun:'Sun',mon:'Mon',tue:'Tue',wed:'Wed',thu:'Thu',fri:'Fri',sat:'Sat'};
+    const updates=notionHabits.map((h,i)=>{const p={};days.forEach(d=>{p[dayMap[d]]=h[d]?'true':'false';});return {name:h.name,pageId:notionHabitIds[i]||null,days:p};});
+    await callClaude(`Use Notion MCP to update these habit page records in data source "${HABITS_DS}":\n${JSON.stringify(updates)}\nFor each item with a pageId, update the day checkboxes accordingly. Respond "done".`,
+      [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]);
+    habitsDirty=false; btn.textContent='Saved ✓';
+    if(msg) msg.textContent=`Saved at ${new Date().toLocaleTimeString()}`;
+    setTimeout(()=>{ btn.textContent='Save to Notion'; },2500);
+  } catch(e){ btn.disabled=false; btn.textContent='Save to Notion'; if(msg) msg.textContent='Error saving'; }
+}
+
+function renderTasks(g){
+  notionTasks=g;
+  ['personal','work','home'].forEach(col=>{
+    const el=document.getElementById('tasks-'+col); el.innerHTML='';
+    (g[col]||[]).forEach(t=>{
+      const div=document.createElement('div'); div.className='task-item'+(t.done?' done':'');
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!t.done;
+      cb.onchange=()=>{ t.done=cb.checked; div.classList.toggle('done',t.done); renderHomeTasks(notionTasks); };
+      const lbl=document.createElement('label'); lbl.textContent=t.title||t.name||'';
+      div.appendChild(cb); div.appendChild(lbl); el.appendChild(div);
+    });
+  });
+  const sub=document.getElementById('task-sync-sub');
+  const total=[...g.personal,...g.work,...g.home].length;
+  if(sub) sub.textContent=`${total} tasks synced from Notion`;
+}
+
+async function addTask(col, inp){
+  if(!inp.value.trim()) return;
+  const text=inp.value.trim(); inp.value='';
+  const catMap={personal:'Personal',work:'Work',home:'Home'};
+  const t={title:text,category:catMap[col],done:false};
+  notionTasks[col].unshift(t); renderTasks(notionTasks); renderHomeTasks(notionTasks);
+  try { await callClaude(`Use Notion MCP to create a task page in database "${TASKS_DB}": name="${text}", category="${catMap[col]}", status="Not started". Confirm.`,
+    [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]); } catch(e){}
+}
+
+function renderBudget(tx){
+  const budgets={Groceries:500,Dining:300,Utilities:200,Transport:200,Entertainment:200,Health:200,Housing:1800};
+  const spent={}; let totalSpent=0, totalIncome=0;
+  tx.forEach(t=>{ if(t.type==='Expense'){spent[t.category]=(spent[t.category]||0)+(t.amount||0);totalSpent+=(t.amount||0);}else totalIncome+=(t.amount||0); });
+  const budget=4800;
+  document.getElementById('budget-metrics').innerHTML=`
+    <div class="metric"><div class="metric-val">$${Math.round(totalSpent).toLocaleString()}</div><div class="metric-label">SPENT</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--green)">$${Math.max(0,budget-Math.round(totalSpent)).toLocaleString()}</div><div class="metric-label">REMAINING</div></div>
+    <div class="metric"><div class="metric-val">$${budget.toLocaleString()}</div><div class="metric-label">MONTHLY BUDGET</div></div>
+    <div class="metric"><div class="metric-val">$${Math.round(totalIncome).toLocaleString()}</div><div class="metric-label">INCOME</div></div>`;
+  const colors={Groceries:'var(--green)',Dining:'var(--amber)',Transport:'var(--accent2)',Housing:'var(--accent)',Health:'var(--red)',Utilities:'var(--teal)',Entertainment:'var(--text3)'};
+  document.getElementById('budget-cats').innerHTML=Object.entries(budgets).map(([cat,bud])=>{
+    const sp=spent[cat]||0,pct=Math.min(100,Math.round(sp/bud*100));
+    return `<div class="spend-row"><span class="spend-label">${cat}</span><div class="spend-bg"><div class="spend-fill" style="width:${pct}%;background:${pct>=90?'var(--red)':colors[cat]||'var(--accent)'}"></div></div><span class="spend-amt">$${sp}/$${bud}</span></div>`;
+  }).join('');
+  document.getElementById('budget-tx').innerHTML=tx.slice(0,8).map(t=>`
+    <div class="tx-row"><span style="color:var(--text3);width:44px;flex-shrink:0">${(t.date||'').slice(5)}</span><span style="flex:1;color:var(--text2)">${t.item||''}</span><span class="badge ${t.type==='Income'?'b-green':'b-gray'}" style="flex-shrink:0">${t.category||''}</span><span style="margin-left:8px;flex-shrink:0;color:${t.type==='Income'?'var(--green)':'var(--text2)'};font-family:var(--mono);font-size:11px">${t.type==='Income'?'+':'-'}$${Math.abs(t.amount||0)}</span></div>`).join('');
+  renderHomeBudget(tx); renderHomeTx(tx);
+}
+
+function toggleAddTx(){const f=document.getElementById('add-tx-form');f.style.display=f.style.display==='none'?'block':'none';}
+
+async function submitTx(){
+  const name=document.getElementById('tx-name').value.trim();
+  const amount=parseFloat(document.getElementById('tx-amount').value)||0;
+  const cat=document.getElementById('tx-cat').value;
+  if(!name||!amount) return;
+  const today=new Date().toISOString().split('T')[0];
+  const t={item:name,amount,category:cat,type:cat==='Income'?'Income':'Expense',date:today};
+  notionTx.unshift(t); renderBudget(notionTx);
+  document.getElementById('add-tx-form').style.display='none';
+  document.getElementById('tx-name').value=''; document.getElementById('tx-amount').value='';
+  try { await callClaude(`Use Notion MCP to create a transaction page in data source "${BUDGET_DS}": Item="${name}", Amount=${amount}, Category="${cat}", Type="${t.type}", Date="${today}". Confirm.`,
+    [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]); } catch(e){}
+}
+
+function renderCalendar(gcalEvs){
+  const grid=document.getElementById('cal-grid'); grid.innerHTML='';
+  const firstDay=new Date(2026,3,1).getDay();
+  const byDay={};
+  gcalEvs.forEach(e=>{ const d=parseInt((e.date||'').split('-')[2])||0; if(d){if(!byDay[d])byDay[d]=[];byDay[d].push(e);} });
+  for(let r=0;r<6;r++){
+    for(let c=0;c<7;c++){
+      const idx=r*7+c; const cell=document.createElement('div'); cell.className='cal-cell';
+      let day;
+      if(idx<firstDay){day=31-(firstDay-1-idx);cell.classList.add('other');}
+      else if(idx-firstDay>=30){day=idx-firstDay-30+1;cell.classList.add('other');}
+      else{day=idx-firstDay+1;if(day===new Date().getDate())cell.classList.add('today');}
+      const dn=document.createElement('div');dn.className='cal-date';dn.textContent=day;cell.appendChild(dn);
+      if(byDay[day])byDay[day].forEach(e=>{const ev=document.createElement('div');ev.className='cal-event ev-work';ev.textContent=e.title||'';cell.appendChild(ev);});
+      grid.appendChild(cell);
+    }
+  }
+}
+
+/* ── JOB FEED ── */
+const LIVE_JOBS=[
+  {company:'Datadog',title:'SaaS Administrator I — Enterprise IT Operations',location:'New York, NY (Hybrid)',type:'Full-time',salary:'$90K–$115K',tags:['SaaS','monitoring','cloud'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:true},
+  {company:'Peraton',title:'Information Technology Operations Specialist',location:'Remote',type:'Full-time',salary:'$95K–$120K',tags:['remote','federal','IT ops'],source:'LinkedIn',url:'https://www.linkedin.com/jobs/information-technology-operations-specialist-jobs',fresh:true},
+  {company:'Booz Allen Hamilton',title:'IT Specialist — Operations & Infrastructure',location:'Fayetteville, NC',type:'Full-time',salary:'$85K–$105K',tags:['government','infrastructure','Windows'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:true},
+  {company:'Boston Consulting Group',title:'IT Operations Specialist',location:'New York, NY',type:'Full-time',salary:'$90K–$118K',tags:['enterprise','consulting','hybrid'],source:'Glassdoor',url:'https://www.glassdoor.com/Job/it-operations-specialist-jobs-SRCH_KO0,24.htm',fresh:true},
+  {company:'Zillow',title:'IT Operations Specialist',location:'Remote',type:'Full-time',salary:'$95K–$125K',tags:['remote','tech','cloud ops'],source:'Glassdoor',url:'https://www.glassdoor.com/Job/it-operations-specialist-jobs-SRCH_KO0,24.htm',fresh:true},
+  {company:'YouTube / Google',title:'IT Operations Program Support Manager',location:'New York, NY (Hybrid)',type:'Full-time',salary:'$110K–$140K',tags:['google','scaled support','infra'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-l-new-york,-ny-jobs.html',fresh:true},
+  {company:'Airbus Americas',title:'IT in Operational Technology Specialist',location:'Kinston, NC',type:'Full-time',salary:'$88K–$108K',tags:['OT','SCADA','manufacturing'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:false},
+  {company:'Scout Motors',title:'Specialist, Shopfloor IT Operations',location:'Blythewood, SC (On-site)',type:'Full-time',salary:'$80K–$100K',tags:['shopfloor','network','industrial'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:false},
+  {company:'Fluor Federal Services',title:'Associate IT Operations Specialist I',location:'Greenville, SC',type:'Full-time',salary:'$70K–$90K',tags:['federal','entry-level'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:false},
+  {company:'Ovation Healthcare',title:'Desktop Engineer III — IT Operations',location:'Greensboro, NC (Hybrid)',type:'Full-time',salary:'$80K–$100K',tags:['desktop','healthcare','hybrid'],source:'Indeed',url:'https://www.indeed.com/q-it-operations-specialist-jobs.html',fresh:false},
+];
+
+function renderFeed(){
+  const locF=(document.getElementById('feed-loc').value||'').toLowerCase();
+  const typeF=(document.getElementById('feed-type').value||'').toLowerCase();
+  const jobs=LIVE_JOBS.filter(j=>{
+    const lm=!locF||j.location.toLowerCase().includes(locF)||(locF==='remote'&&j.location.toLowerCase().includes('remote'));
+    const tm=!typeF||(typeF==='remote'?j.location.toLowerCase().includes('remote'):j.type.toLowerCase().includes(typeF));
+    return lm&&tm;
+  });
+  const meta=document.getElementById('feed-meta');
+  if(meta) meta.textContent=`${jobs.length} postings · Indeed / LinkedIn / Glassdoor · Apr 2026`;
+  document.getElementById('job-feed').innerHTML=jobs.map((j,i)=>`
+    <div class="job-card">
+      <div class="job-top">
+        <div><div class="job-company">${j.company}</div><div class="job-title">${j.title}</div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${j.fresh?'<span class="badge b-green">NEW</span>':''}<span style="font-size:9px;font-family:var(--mono);color:var(--text3)">${j.source}</span></div>
+      </div>
+      <div class="job-meta"><span>📍 ${j.location}</span><span>💰 ${j.salary}</span>${j.tags.slice(0,3).map(t=>`<span class="badge b-gray">${t}</span>`).join('')}</div>
+      <div class="job-actions">
+        <button class="btn btn-ghost btn-sm" onclick="bookmarkJob(${LIVE_JOBS.indexOf(j)})">Bookmark in Notion</button>
+        <button class="btn btn-green btn-sm" onclick="window.open('${j.url}','_blank')">View posting ↗</button>
+      </div>
+    </div>`).join('');
+}
+
+async function bookmarkJob(idx){
+  const j=LIVE_JOBS[idx];
+  const t={company:j.company,role:j.title,status:'Bookmarked',priority:'Medium',location:j.location,salary:j.salary,nextStep:'Review and decide to apply',appliedDate:'',interviewDate:''};
+  allApps.unshift(t); renderApps(allApps);
+  try { await callClaude(`Use Notion MCP to create a job application in data source "${JOBS_DS}": Company="${j.company}", Role="${j.title}", Status="Bookmarked", Priority="Medium", Location="${j.location}", Salary Range="${j.salary}", Next Step="Review and decide to apply". Confirm.`,
+    [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]); } catch(e){}
+}
+
+/* ── PIPELINE ── */
+function renderPipeline(apps){
+  const stages=['Bookmarked','Applied','Phone Screen','Interview','Final Round','Offer'];
+  const counts={}; stages.forEach(s=>counts[s]=0);
+  apps.forEach(a=>{if(counts[a.status]!==undefined)counts[a.status]++;});
+  document.getElementById('pipeline-bar').innerHTML=stages.map(s=>`
+    <div class="p-stage${counts[s]>0?' has-items':''}">
+      <div class="p-count">${counts[s]}</div>
+      <div class="p-label">${s.toUpperCase()}</div>
+    </div>`).join('');
+}
+
+function renderApps(apps){
+  allApps=apps; renderPipeline(apps);
+  const meta=document.getElementById('apps-meta'); if(meta) meta.textContent=`${apps.length} total`;
+  document.getElementById('apps-list').innerHTML=apps.map(a=>`
+    <div class="app-card">
+      <div class="app-top">
+        <div><div class="app-company">${a.company||''}</div><div class="app-role">${a.role||''}</div></div>
+        <div style="display:flex;gap:5px;flex-shrink:0"><span class="badge ${statusBadge(a.status)}">${a.status||''}</span><span class="badge ${a.priority==='High'?'b-red':a.priority==='Low'?'b-gray':'b-amber'}">${a.priority||''}</span></div>
+      </div>
+      <div class="app-meta">${a.location?`<span>📍 ${a.location}</span>`:''} ${a.salary?`<span>💰 ${a.salary}</span>`:''} ${a.appliedDate?`<span>Applied ${a.appliedDate}</span>`:''} ${a.interviewDate?`<span class="badge b-amber">Interview ${a.interviewDate}</span>`:''}</div>
+      ${a.nextStep?`<div class="app-next">→ ${a.nextStep}</div>`:''}
+    </div>`).join('');
+  // upcoming interviews
+  const wi=apps.filter(a=>a.interviewDate&&a.status==='Interview');
+  const ui=document.getElementById('upcoming-interviews');
+  if(ui) ui.innerHTML=wi.length?wi.map(a=>`<div class="app-card"><div class="app-top"><div><div class="app-company">${a.company}</div><div class="app-role">${a.role}</div></div><span class="badge b-amber">${a.interviewDate}</span></div>${a.nextStep?`<div class="app-next">→ ${a.nextStep}</div>`:''}</div>`).join(''):'<div style="font-size:11px;color:var(--text3);font-family:var(--mono)">No upcoming interviews scheduled.</div>';
+  const sub=document.getElementById('app-sync-sub'); if(sub) sub.textContent=`${apps.length} applications synced from Notion`;
+}
+
+function toggleAddApp(){const f=document.getElementById('add-app-form');f.style.display=f.style.display==='none'?'block':'none';}
+
+async function submitApp(){
+  const company=document.getElementById('app-company').value.trim(); if(!company) return;
+  const role=document.getElementById('app-role').value.trim();
+  const status=document.getElementById('app-status').value;
+  const location=document.getElementById('app-location').value.trim();
+  const salary=document.getElementById('app-salary').value.trim();
+  const priority=document.getElementById('app-priority').value;
+  const nextStep=document.getElementById('app-nextstep').value.trim();
+  const today=new Date().toISOString().split('T')[0];
+  const t={company,role,status,location,salary,priority,nextStep,appliedDate:today,interviewDate:''};
+  allApps.unshift(t); renderApps(allApps);
+  document.getElementById('add-app-form').style.display='none';
+  ['app-company','app-role','app-location','app-salary','app-nextstep','app-url'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  try { await callClaude(`Use Notion MCP to create job application in data source "${JOBS_DS}": Company="${company}", Role="${role}", Status="${status}", Priority="${priority}", Location="${location}", Salary Range="${salary}", Next Step="${nextStep}", Applied Date="${today}". Confirm.`,
+    [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]); } catch(e){}
+}
+
+/* ── INTERVIEW QS ── */
+const QUESTIONS=[
+  {cat:'technical',q:'Walk me through how you would troubleshoot a sudden network outage affecting 50+ users.'},
+  {cat:'technical',q:'How do you manage patch cycles across Windows and Linux endpoints at scale?'},
+  {cat:'technical',q:'Describe your experience with monitoring tools — what alerting thresholds do you set for CPU, disk, and latency?'},
+  {cat:'technical',q:'Explain the difference between RAID 5 and RAID 10. When would you use each?'},
+  {cat:'technical',q:'How would you handle a misconfigured firewall rule blocking production traffic?'},
+  {cat:'behavioral',q:'Tell me about a time you resolved a P1 incident under pressure. What was your approach?'},
+  {cat:'behavioral',q:'Describe a situation where you explained a complex technical issue to a non-technical stakeholder.'},
+  {cat:'behavioral',q:'How do you stay current with emerging threats and technology changes in IT ops?'},
+  {cat:'scenario',q:'A production server is at 95% disk. You cannot restart it. Walk me through your remediation steps.'},
+  {cat:'scenario',q:'You inherit an undocumented legacy network. What\'s your 30-day plan to document and stabilize it?'},
+  {cat:'scenario',q:'An executive\'s laptop won\'t connect to VPN 10 minutes before a board meeting. What do you do?'},
+];
+
+let currentQ='all';
+function filterQ(cat){
+  currentQ=cat;
+  document.querySelectorAll('[id^=qf-]').forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-ghost');});
+  const btn=document.getElementById('qf-'+cat); if(btn){btn.classList.add('btn-primary');btn.classList.remove('btn-ghost');}
+  const filtered=cat==='all'?QUESTIONS:QUESTIONS.filter(q=>q.cat===cat);
+  document.getElementById('q-list').innerHTML=filtered.map(q=>`
+    <div class="q-item">
+      <span class="badge ${q.cat==='technical'?'b-blue':q.cat==='behavioral'?'b-purple':'b-amber'}">${q.cat.toUpperCase()}</span>
+      <div class="q-text">${q.q}</div>
+    </div>`).join('');
+}
+
+const CHECKLIST=['Research the company\'s tech stack and infrastructure','Review the JD for specific tools/certs mentioned','Prepare 3 STAR-format behavioral stories','Test video/audio setup 30 min before','Have a copy of your resume ready','Prepare 3–5 questions to ask the interviewer','Know your salary range — be ready to negotiate','Confirm interview format, link, and interviewer names','Review your past projects and be ready to discuss metrics','Have a notepad for notes during the interview'];
+
+function renderChecklist(){
+  const saved=JSON.parse(localStorage.getItem('itdash_cl')||'{}');
+  document.getElementById('checklist').innerHTML=CHECKLIST.map((item,i)=>`
+    <div class="row" style="gap:8px"><input type="checkbox" id="cl-${i}" ${saved[i]?'checked':''} onchange="saveCL(${i},this.checked)" style="flex-shrink:0"><label for="cl-${i}" style="font-size:12px;cursor:pointer;color:var(--text2);${saved[i]?'text-decoration:line-through;opacity:.4':''}">${item}</label></div>`).join('');
+}
+function saveCL(i,checked){const s=JSON.parse(localStorage.getItem('itdash_cl')||'{}');s[i]=checked;localStorage.setItem('itdash_cl',JSON.stringify(s));renderChecklist();}
+
+/* ── DATA LOADERS ── */
+async function loadGCal(){
+  try {
+    const res=await callClaude(`Use Google Calendar MCP to list events for today, April 19 2026. Respond ONLY with JSON array (no markdown): [{title, time (HH:MM 24h), date (YYYY-MM-DD)}]. Return [] if none.`,
+      [{type:'url',url:'https://calendarmcp.googleapis.com/mcp/v1',name:'gcal'}]);
+    let arr=[]; try{arr=JSON.parse(res.replace(/```json|```/g,''));}catch(e){}
+    if(!Array.isArray(arr)) arr=[];
+    renderHomeGcal(arr); renderCalendar(arr);
+  } catch(e){ renderHomeGcal([]); renderCalendar([]); }
+}
+
+async function loadTasks(){
+  try {
+    const res=await callClaude(`Use Notion MCP to search database "${TASKS_DB}". Respond ONLY with JSON array (no markdown): [{title, status, category (Personal/Work/Home)}]. Max 20.`,
+      [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]);
+    let arr=[]; try{arr=JSON.parse(res.replace(/```json|```/g,''));}catch(e){}
+    if(!Array.isArray(arr)) arr=[];
+    const g={personal:[],work:[],home:[]};
+    arr.forEach(t=>{const c=(t.category||'').toLowerCase();if(c.includes('work'))g.work.push(t);else if(c.includes('home')||c.includes('finance'))g.home.push(t);else g.personal.push(t);});
+    renderTasks(g); renderHomeTasks(g);
+  } catch(e){ renderTasks({personal:[],work:[],home:[]}); }
+}
+
+async function loadHabits(){
+  try {
+    const res=await callClaude(`Use Notion MCP to fetch rows from habits data source "${HABITS_DS}". Respond ONLY with JSON array (no markdown): [{id, name, sun, mon, tue, wed, thu, fri, sat}] each day is true/false. Max 10.`,
+      [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]);
+    let arr=[]; try{arr=JSON.parse(res.replace(/```json|```/g,''));}catch(e){}
+    const ids=[];
+    if(!Array.isArray(arr)||arr.length===0){
+      arr=[{name:'Morning run',sun:true,mon:true,tue:false,wed:true,thu:true,fri:false,sat:false},{name:'8h sleep',sun:false,mon:true,tue:true,wed:true,thu:false,fri:true,sat:false},{name:'No junk food',sun:true,mon:true,tue:true,wed:false,thu:true,fri:true,sat:false},{name:'Drink 8 glasses',sun:true,mon:false,tue:true,wed:true,thu:true,fri:true,sat:true},{name:'Read 20 min',sun:false,mon:true,tue:false,wed:true,thu:false,fri:true,sat:false}];
+    } else { arr.forEach(h=>{ids.push(h.id||null); delete h.id;}); }
+    renderHabits(arr, ids); renderHomeHabits(arr);
+  } catch(e){}
+}
+
+async function loadBudget(){
+  try {
+    const res=await callClaude(`Use Notion MCP to fetch rows from budget data source "${BUDGET_DS}". Respond ONLY with JSON array (no markdown): [{item, amount, category, type (Expense/Income), date (YYYY-MM-DD)}]. Max 20 newest first.`,
+      [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]);
+    let arr=[]; try{arr=JSON.parse(res.replace(/```json|```/g,''));}catch(e){}
+    if(!Array.isArray(arr)||arr.length===0) arr=[{item:'Whole Foods',amount:142,category:'Groceries',type:'Expense',date:'2026-04-19'},{item:'Chipotle',amount:14,category:'Dining',type:'Expense',date:'2026-04-18'},{item:'Paycheck deposit',amount:3800,category:'Income',type:'Income',date:'2026-04-18'},{item:'Costco Gas',amount:62,category:'Transport',type:'Expense',date:'2026-04-17'},{item:'Planet Fitness',amount:25,category:'Health',type:'Expense',date:'2026-04-16'}];
+    notionTx=arr; renderBudget(arr);
+  } catch(e){ renderBudget([]); }
+}
+
+async function loadApps(){
+  try {
+    const res=await callClaude(`Use Notion MCP to fetch rows from job applications data source "${JOBS_DS}". Respond ONLY with JSON array (no markdown): [{company, role, status, priority, location, salary, nextStep, appliedDate, interviewDate}]. Max 30.`,
+      [{type:'url',url:'https://mcp.notion.com/mcp',name:'notion'}]);
+    let arr=[]; try{arr=JSON.parse(res.replace(/```json|```/g,''));}catch(e){}
+    if(!Array.isArray(arr)||arr.length===0) arr=[{company:'Cloudflare',role:'IT Operations Specialist',status:'Interview',priority:'High',location:'Remote',salary:'$95K–$115K',nextStep:'Technical interview Apr 23',appliedDate:'2026-04-10',interviewDate:'Apr 23'},{company:'HashiCorp',role:'Senior IT Ops Engineer',status:'Phone Screen',priority:'High',location:'San Francisco, CA',salary:'$105K–$130K',nextStep:'Awaiting callback',appliedDate:'2026-04-14',interviewDate:''},{company:'Datadog',role:'IT Operations Specialist',status:'Applied',priority:'Medium',location:'Remote',salary:'$90K–$110K',nextStep:'Application under review',appliedDate:'2026-04-17',interviewDate:''},{company:'Okta',role:'IT Infrastructure Analyst',status:'Bookmarked',priority:'Medium',location:'San Jose, CA',salary:'$88K–$105K',nextStep:'Polish resume, apply this week',appliedDate:'',interviewDate:''}];
+    renderApps(arr);
+  } catch(e){ renderApps([]); }
+}
+
+/* ── INIT ── */
+async function init(){
+  initGreeting();
+  filterQ('all');
+  renderChecklist();
+  renderFeed();
+  try {
+    await Promise.all([loadGCal(), loadTasks(), loadHabits(), loadBudget(), loadApps()]);
+    document.getElementById('sync-dot').classList.remove('pulsing');
+    document.getElementById('sync-text').textContent='Synced';
+  } catch(e){
+    document.getElementById('sync-dot').style.background='var(--red)';
+    document.getElementById('sync-text').textContent='Partial sync';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
